@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="my-web-project" default="deploy" basedir=".">
+
+    <!-- Properties -->
+    <property name="src.dir" value="src/main/java"/>
+    <property name="web.dir" value="src/main/webapp"/>
+    <property name="resources.dir" value="src/main/resources"/>
+    <property name="build.dir" value="build"/>
+    <property name="dist.dir" value="dist"/>
+    <property name="lib.dir" value="lib"/>
+    <property name="webinf.dir" value="${web.dir}/WEB-INF"/>
+    <property name="war.file" value="${dist.dir}/root.war"/> <!-- WAR named root.war -->
+
+    <!-- Tomcat properties - adjust these for your environment -->
+    <property name="tomcat.home" value="/Users/kishore-21666/apache-tomcat-9.0.107/"/>
+    <property name="tomcat.manager.url" value="http://localhost:9090/manager/text"/>
+    <property name="tomcat.manager.username" value="kishore"/>
+    <property name="tomcat.manager.password" value="kishore"/>
+    <property name="deploy.path" value="/"/> <!-- Deploy as root context -->
+
+    <!-- Classpath for compilation -->
+    <path id="compile.classpath">
+        <fileset dir="${webinf.dir}/lib">
+            <include name="*.jar"/>
+        </fileset>
+        <fileset dir="${lib.dir}">
+            <include name="*.jar"/>
+        </fileset>
+        <fileset dir="${tomcat.home}/lib">
+            <include name="servlet-api.jar"/>
+        </fileset>
+    </path>
+
+    <!-- Classpath for Tomcat Ant Tasks -->
+    <path id="tomcat.ant.tasks.classpath">
+        <fileset dir="${tomcat.home}/lib">
+            <include name="catalina-ant.jar"/>
+            <include name="tomcat-coyote.jar"/>
+            <include name="tomcat-util.jar"/>
+            <include name="tomcat-api.jar"/>
+            <include name="catalina.jar"/>
+        </fileset>
+    </path>
+
+    <!-- Clean -->
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+    </target>
+
+    <!-- Init -->
+    <target name="init" depends="clean">
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+    </target>
+
+    <!-- Compile -->
+    <target name="compile" depends="init">
+        <javac srcdir="${src.dir}"
+               destdir="${build.dir}"
+               classpathref="compile.classpath"
+               includeantruntime="false"/>
+
+        <!-- Copy resources -->
+        <copy todir="${build.dir}">
+            <fileset dir="${resources.dir}"/>
+        </copy>
+    </target>
+
+    <!-- Build WAR -->
+    <target name="war" depends="compile">
+        <war destfile="${war.file}" webxml="${webinf.dir}/web.xml">
+            <!-- Include ALL web content -->
+            <fileset dir="${web.dir}">
+                <include name="**/*.*"/>  <!-- This is the critical fix -->
+            </fileset>
+            <classes dir="${build.dir}"/>
+            <lib dir="${webinf.dir}/lib"/>
+            <lib dir="${lib.dir}"/>
+        </war>
+    </target>
+    <!-- Deploy to Tomcat as ROOT application -->
+    <target name="deploy" depends="war">
+        <echo message="Attempting deployment to: ${tomcat.manager.url}"/>
+        <echo message="Using credentials: ${tomcat.manager.username}:${tomcat.manager.password}"/>
+
+        <taskdef name="deploy" classname="org.apache.catalina.ant.DeployTask"
+                 classpathref="tomcat.ant.tasks.classpath"/>
+
+        <deploy url="${tomcat.manager.url}"
+                username="${tomcat.manager.username}"
+                password="${tomcat.manager.password}"
+                path="${deploy.path}"
+                war="file:${war.file}"
+                update="true"/>
+
+        <echo message="Application successfully deployed as ROOT at ${tomcat.manager.url}"/>
+    </target>
+
+    <!-- Undeploy from Tomcat -->
+    <target name="undeploy">
+        <taskdef name="undeploy" classname="org.apache.catalina.ant.UndeployTask"
+                 classpathref="tomcat.ant.tasks.classpath"/>
+
+        <undeploy url="${tomcat.manager.url}"
+                  username="${tomcat.manager.username}"
+                  password="${tomcat.manager.password}"
+                  path="${deploy.path}"/>
+    </target>
+
+    <!-- Quick redeploy -->
+    <target name="redeploy" depends="undeploy,deploy"/>
+</project>

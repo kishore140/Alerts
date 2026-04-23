@@ -1,0 +1,11 @@
+{
+  "createDB": "create Database ",
+  "createSchemaTables": [
+    "create table AlertOrgDetails (orgID int not null,orgName varchar(100) not null,superAdminUserID int not null, userCount int not null, primary key(orgID))",
+    "create table UserOrgList(ID int not AUTO_INCREMENT,userCount int not null,orgID int not null",
+    "create table UserDetails( userID int not null, userName varchar(100) not null, userRole ENUM('SUPER ADMIN','ADMIN','ALERT ADMIN','USER'), userStatus ENUM(0,1), primary key(orgID))",
+    "create table Alerts(AlertID int not null, AlertName varchar(100) not null, AlertStatus ENUM(0,1,2), AlertFreq varchar(100) not null, AlertDeleteStatus ENUM (0,1))",
+    "create table AlertsShared(ID int not null AUTO_INCREMENT, userID int not null, AlertID int not null, foreign key(AlertID) references Alerts(AlertID) on delete cascade)"
+    "create table AlertHistory()"
+  ]
+}
